@@ -12,6 +12,7 @@ export function useApi() {
     try {
       const res = await fetch(`${BASE_URL}${path}`, {
         headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
         ...options,
       })
       if (!res.ok) {
@@ -19,7 +20,8 @@ export function useApi() {
         throw new Error(msg || `Error ${res.status}`)
       }
       const text = await res.text()
-      return text ? JSON.parse(text) : null
+      if (!text) return null
+      try { return JSON.parse(text) } catch { return text }
     } catch (err) {
       setError(err.message)
       throw err
@@ -28,8 +30,11 @@ export function useApi() {
     }
   }, [])
 
-  const getPropinas = useCallback((desde, hasta) =>
-    request(`/webhook/propinas?desde=${desde}&hasta=${hasta}`), [request])
+  const getPropinas = useCallback(async (desde, hasta) => {
+    const data = await request(`/webhook/propinas?desde=${desde}&hasta=${hasta}`)
+    if (!data) return []
+    return Array.isArray(data) ? data : [data]
+  }, [request])
 
   const savePropina = useCallback((data) =>
     request('/webhook/propina', { method: 'POST', body: JSON.stringify(data) }), [request])
